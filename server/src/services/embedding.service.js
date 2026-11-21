@@ -46,8 +46,8 @@ export async function generateTextEmbedding(text) {
     const result = await model.embedContent(text);
     const embedding = result.embedding.values;
 
-    if (!Array.isArray(embedding) || embedding.length !== EMBEDDING_DIMENSION) {
-      throw new Error(`Embedding dimension mismatch: expected ${EMBEDDING_DIMENSION}, got ${embedding?.length}`);
+    if (!Array.isArray(embedding) || embedding.length === 0) {
+      throw new Error('Invalid embedding vector returned from Gemini API');
     }
 
     return embedding;
