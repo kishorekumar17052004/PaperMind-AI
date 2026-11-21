@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, ShieldCheck, FileSearch, Sparkles, ArrowRight, Layers, CheckCircle2 } from 'lucide-react';
+import { BookOpen, ShieldCheck, FileSearch, FileText, ArrowRight, Layers, CheckCircle2 } from 'lucide-react';
 import { Button } from '../../components/common/Button.jsx';
 import { Card } from '../../components/common/Card.jsx';
 
@@ -19,7 +19,7 @@ export function LandingPage() {
         'Retrieval-Augmented Generation answers questions exclusively using verified passages from your paper. When evidence is missing, it explicitly tells you.',
     },
     {
-      icon: Sparkles,
+      icon: FileText,
       title: 'Structured Research Summaries',
       description:
         'Generate instant 6-part breakdowns: Objective, Methodology, Dataset, Key Findings, Limitations, and Conclusion with cited source references.',

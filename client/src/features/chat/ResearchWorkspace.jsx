@@ -3,7 +3,6 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import {
   FileText,
   Send,
-  Sparkles,
   BookOpen,
   ArrowLeft,
   MessageSquare,
@@ -293,7 +292,7 @@ export function ResearchWorkspace() {
                   : 'text-mutedText hover:text-textColor'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <FileText className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Summary</span>
             </button>
 
@@ -327,7 +326,7 @@ export function ResearchWorkspace() {
             {messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto p-6">
                 <div className="h-12 w-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center mb-4">
-                  <Sparkles className="h-6 w-6" />
+                  <BookOpen className="h-6 w-6" />
                 </div>
                 <h3 className="text-base font-bold text-textColor">Ask about this paper</h3>
                 <p className="text-xs text-mutedText mt-1.5 leading-relaxed">

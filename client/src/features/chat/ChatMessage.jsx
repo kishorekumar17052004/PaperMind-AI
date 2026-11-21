@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, Sparkles, BookOpen, AlertTriangle, Copy, Check, ArrowRight } from 'lucide-react';
+import { User, BookOpen, AlertTriangle, Copy, Check, ArrowRight } from 'lucide-react';
 import { ProfessionalContent } from './ProfessionalContent.jsx';
 
 export function ChatMessage({
@@ -28,9 +28,11 @@ export function ChatMessage({
   return (
     <div className={`flex gap-3.5 ${isUser ? 'justify-end' : 'justify-start'} group`}>
       {!isUser && (
-        <div className="h-8 w-8 rounded-sm bg-brand-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
-          <Sparkles className="h-4 w-4" />
-        </div>
+        <img
+          src="/favicon.svg"
+          alt="PaperMind AI"
+          className="h-8 w-8 rounded-md shadow-xs shrink-0 mt-0.5"
+        />
       )}
 
       <div className={`max-w-2xl space-y-2 ${isUser ? 'items-end' : 'items-start'}`}>

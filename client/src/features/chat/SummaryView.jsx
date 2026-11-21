@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, RefreshCw, AlertCircle, CheckCircle2, Bookmark } from 'lucide-react';
+import { FileText, RefreshCw, AlertCircle, CheckCircle2, Bookmark } from 'lucide-react';
 import { Button } from '../../components/common/Button.jsx';
 import { Card } from '../../components/common/Card.jsx';
 import { CitationCard } from './CitationCard.jsx';
@@ -37,7 +37,7 @@ export function SummaryView({ documentId, initialSummary = null, onSummaryUpdate
     return (
       <Card className="p-6 text-center space-y-4">
         <div className="h-12 w-12 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center mx-auto">
-          <Sparkles className="h-6 w-6" />
+          <FileText className="h-6 w-6" />
         </div>
         <div>
           <h3 className="text-base font-bold text-textColor">Structured Academic Summary</h3>
@@ -47,7 +47,7 @@ export function SummaryView({ documentId, initialSummary = null, onSummaryUpdate
         </div>
         {error && <p className="text-xs text-statusDanger">{error}</p>}
         <Button onClick={() => fetchSummary(false)} className="gap-2">
-          <Sparkles className="h-4 w-4" />
+          <FileText className="h-4 w-4" />
           Generate Structured Summary
         </Button>
       </Card>
