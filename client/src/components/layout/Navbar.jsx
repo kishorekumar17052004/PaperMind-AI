@@ -24,9 +24,11 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand */}
         <Link to={isAuthenticated ? '/dashboard' : '/'} className="flex items-center gap-2.5 group">
-          <div className="h-9 w-9 rounded-sm bg-brand-700 text-white flex items-center justify-center font-bold shadow-sm transition-transform group-hover:scale-105">
-            <BookOpen className="h-5 w-5" />
-          </div>
+          <img
+            src="/favicon.svg"
+            alt="PaperMind AI Logo"
+            className="h-9 w-9 rounded-sm shadow-xs transition-transform group-hover:scale-105"
+          />
           <div>
             <span className="font-semibold text-base tracking-tight text-textColor block leading-none">
               PaperMind <span className="text-brand-500 font-bold">AI</span>
