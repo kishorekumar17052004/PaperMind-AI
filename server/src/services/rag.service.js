@@ -40,16 +40,17 @@ Answer with source citations:`,
 /**
  * Grounded RAG Query Execution
  */
-export async function answerQuestionWithContext({ ownerId, document, question, topK = 4 }) {
+export async function answerQuestionWithContext({ ownerId, document, question, topK = 6 }) {
   // 1. Embed query
   const queryEmbedding = await generateTextEmbedding(question);
 
-  // 2. Retrieve relevant chunks
+  // 2. Retrieve relevant chunks with academic anchoring & reference filtering
   const retrievedChunks = await searchDocumentChunks({
     ownerId,
     documentId: document._id,
     queryEmbedding,
     topK,
+    question,
   });
 
   if (!retrievedChunks || retrievedChunks.length === 0) {
