@@ -10,6 +10,8 @@ import {
   Layers,
   ChevronRight,
   Info,
+  Plus,
+  RotateCcw,
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { Button } from '../../components/common/Button.jsx';
@@ -75,11 +77,10 @@ export function ResearchWorkspace() {
     scrollToBottom();
   }, [messages, submitting]);
 
-  const handleAskQuestion = async (e) => {
-    e.preventDefault();
-    if (!question.trim() || submitting) return;
+  const executeQuestion = async (qText) => {
+    if (!qText || !qText.trim() || submitting) return;
 
-    const q = question.trim();
+    const q = qText.trim();
     setQuestion('');
     setError('');
 
@@ -114,6 +115,23 @@ export function ResearchWorkspace() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleAskQuestion = (e) => {
+    e.preventDefault();
+    executeQuestion(question);
+  };
+
+  const handleQuickAsk = (promptText) => {
+    executeQuestion(promptText);
+  };
+
+  const handleNewThread = () => {
+    setConversationId(null);
+    setMessages([]);
+    setActiveCitations([]);
+    setSelectedCitation(null);
+    setError('');
   };
 
   const handleKeyDown = (e) => {
@@ -171,37 +189,51 @@ export function ResearchWorkspace() {
           </div>
         </div>
 
-        {/* Side Panel Toggle */}
-        <div className="flex items-center gap-1.5 bg-brand-50/80 p-1 rounded-sm border border-borderColor/60">
-          <button
-            type="button"
-            onClick={() => setActiveSideTab('citations')}
-            className={`px-3 py-1 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-              activeSideTab === 'citations'
-                ? 'bg-surface text-brand-700 shadow-xs'
-                : 'text-mutedText hover:text-textColor'
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Citations</span>
-            {activeCitations.length > 0 && (
-              <span className="h-4 px-1 rounded-full bg-brand-100 text-brand-800 text-[10px]">
-                {activeCitations.length}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSideTab('summary')}
-            className={`px-3 py-1 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors ${
-              activeSideTab === 'summary'
-                ? 'bg-surface text-brand-700 shadow-xs'
-                : 'text-mutedText hover:text-textColor'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Summary</span>
-          </button>
+        {/* Side Panel Toggle & Chat Controls */}
+        <div className="flex items-center gap-2">
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={handleNewThread}
+              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-mutedText hover:text-textColor hover:bg-black/5 rounded-xs transition-colors"
+              title="Start a fresh question thread on this paper"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>New Chat</span>
+            </button>
+          )}
+
+          <div className="flex items-center gap-1.5 bg-brand-50/80 p-1 rounded-sm border border-borderColor/60">
+            <button
+              type="button"
+              onClick={() => setActiveSideTab('citations')}
+              className={`px-3 py-1 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                activeSideTab === 'citations'
+                  ? 'bg-surface text-brand-700 shadow-xs'
+                  : 'text-mutedText hover:text-textColor'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Citations</span>
+              {activeCitations.length > 0 && (
+                <span className="h-4 px-1 rounded-full bg-brand-100 text-brand-800 text-[10px]">
+                  {activeCitations.length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSideTab('summary')}
+              className={`px-3 py-1 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                activeSideTab === 'summary'
+                  ? 'bg-surface text-brand-700 shadow-xs'
+                  : 'text-mutedText hover:text-textColor'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Summary</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -240,16 +272,25 @@ export function ResearchWorkspace() {
                 </div>
               </div>
             ) : (
-              messages.map((msg, idx) => (
-                <ChatMessage
-                  key={idx}
-                  message={msg}
-                  onSelectCitation={(cit) => {
-                    setSelectedCitation(cit);
-                    setActiveSideTab('citations');
-                  }}
-                />
-              ))
+              (() => {
+                const latestAssistantIndex = [...messages]
+                  .map((m, i) => (m.role === 'assistant' ? i : -1))
+                  .filter((i) => i !== -1)
+                  .pop();
+
+                return messages.map((msg, idx) => (
+                  <ChatMessage
+                    key={idx}
+                    message={msg}
+                    isLatestAssistant={idx === latestAssistantIndex && !submitting}
+                    onQuickPrompt={handleQuickAsk}
+                    onSelectCitation={(cit) => {
+                      setSelectedCitation(cit);
+                      setActiveSideTab('citations');
+                    }}
+                  />
+                ));
+              })()
             )}
 
             {submitting && (

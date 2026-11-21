@@ -56,6 +56,15 @@ export async function askQuestion(req, res, next) {
       });
     }
 
+    // Fetch recent messages for multi-turn conversational context
+    const priorMessages = await Message.find({ conversationId: conversation._id })
+      .sort({ createdAt: -1 })
+      .limit(6);
+    const history = priorMessages.reverse().map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
     // Save user message
     await Message.create({
       ownerId: req.user.id,
@@ -65,11 +74,12 @@ export async function askQuestion(req, res, next) {
       content: question.trim(),
     });
 
-    // Execute RAG
+    // Execute RAG with multi-turn memory
     const ragResult = await answerQuestionWithContext({
       ownerId: req.user.id,
       document,
       question: question.trim(),
+      history,
     });
 
     // Save assistant response
