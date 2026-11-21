@@ -120,12 +120,31 @@ export async function listConversations(req, res, next) {
     }
 
     const [conversations, total] = await Promise.all([
-      Conversation.find(query).sort({ lastMessageAt: -1 }).skip(skip).limit(limit),
+      Conversation.find(query)
+        .populate('documentId', 'title originalFilename pageCount status')
+        .sort({ lastMessageAt: -1 })
+        .skip(skip)
+        .limit(limit),
       Conversation.countDocuments(query),
     ]);
 
+    const formatted = conversations.map((c) => {
+      const docObj = c.documentId && typeof c.documentId === 'object' && c.documentId.title;
+      return {
+        id: c._id.toString(),
+        ownerId: c.ownerId.toString(),
+        documentId: docObj ? c.documentId._id.toString() : (c.documentId ? c.documentId.toString() : null),
+        documentTitle: docObj ? c.documentId.title : 'Document Unlinked',
+        documentOriginalFilename: docObj ? c.documentId.originalFilename : null,
+        title: c.title,
+        lastMessageAt: c.lastMessageAt,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      };
+    });
+
     return successResponse(res, {
-      conversations: conversations.map((c) => c.toSafeObject()),
+      conversations: formatted,
       pagination: {
         page,
         limit,

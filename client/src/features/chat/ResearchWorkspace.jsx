@@ -1,17 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import {
   FileText,
   Send,
   Sparkles,
   BookOpen,
   ArrowLeft,
-  Bookmark,
-  Layers,
-  ChevronRight,
-  Info,
+  MessageSquare,
   Plus,
   RotateCcw,
+  Clock,
+  Trash2,
+  Info,
 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { Button } from '../../components/common/Button.jsx';
@@ -23,14 +23,17 @@ import { SummaryView } from './SummaryView.jsx';
 
 export function ResearchWorkspace() {
   const { documentId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const threadParam = searchParams.get('thread');
 
   const [document, setDocument] = useState(null);
   const [messages, setMessages] = useState([]);
-  const [conversationId, setConversationId] = useState(null);
+  const [conversationId, setConversationId] = useState(threadParam || null);
+  const [threads, setThreads] = useState([]);
   const [question, setQuestion] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loadingDoc, setLoadingDoc] = useState(true);
-  const [activeSideTab, setActiveSideTab] = useState('citations'); // 'citations' | 'summary'
+  const [activeSideTab, setActiveSideTab] = useState('citations'); // 'citations' | 'summary' | 'threads'
   const [activeCitations, setActiveCitations] = useState([]);
   const [selectedCitation, setSelectedCitation] = useState(null);
   const [error, setError] = useState('');
@@ -41,6 +44,36 @@ export function ResearchWorkspace() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const fetchPaperThreads = async () => {
+    try {
+      const res = await api.chat.list({ documentId, limit: 50 });
+      setThreads(res.conversations || []);
+      return res.conversations || [];
+    } catch (e) {
+      console.warn('Failed to fetch paper threads:', e);
+      return [];
+    }
+  };
+
+  const loadThreadMessages = async (targetThreadId) => {
+    try {
+      const detailRes = await api.chat.getById(targetThreadId);
+      setMessages(detailRes.messages || []);
+      if (detailRes.messages?.length > 0) {
+        const lastAssistantMsg = [...detailRes.messages].reverse().find((m) => m.role === 'assistant');
+        if (lastAssistantMsg?.citations) {
+          setActiveCitations(lastAssistantMsg.citations);
+          setSelectedCitation(lastAssistantMsg.citations[0] || null);
+        }
+      } else {
+        setActiveCitations([]);
+        setSelectedCitation(null);
+      }
+    } catch (err) {
+      console.warn('Failed to load thread messages:', err.message);
+    }
+  };
+
   useEffect(() => {
     async function loadWorkspace() {
       setLoadingDoc(true);
@@ -49,19 +82,15 @@ export function ResearchWorkspace() {
         const docRes = await api.documents.getById(documentId);
         setDocument(docRes.document);
 
-        // Check for existing conversation for this document
-        const chatsRes = await api.chat.list({ documentId, limit: 1 });
-        if (chatsRes.conversations && chatsRes.conversations.length > 0) {
-          const latestChat = chatsRes.conversations[0];
-          setConversationId(latestChat.id);
-          const detailRes = await api.chat.getById(latestChat.id);
-          setMessages(detailRes.messages || []);
-          if (detailRes.messages?.length > 0) {
-            const lastAssistantMsg = [...detailRes.messages].reverse().find((m) => m.role === 'assistant');
-            if (lastAssistantMsg?.citations) {
-              setActiveCitations(lastAssistantMsg.citations);
-            }
-          }
+        const paperThreads = await fetchPaperThreads();
+
+        if (threadParam) {
+          setConversationId(threadParam);
+          await loadThreadMessages(threadParam);
+        } else if (paperThreads.length > 0) {
+          const latest = paperThreads[0];
+          setConversationId(latest.id);
+          await loadThreadMessages(latest.id);
         }
       } catch (err) {
         setError(err.message || 'Failed to load workspace.');
@@ -71,11 +100,44 @@ export function ResearchWorkspace() {
     }
 
     loadWorkspace();
-  }, [documentId]);
+  }, [documentId, threadParam]);
 
   useEffect(() => {
     scrollToBottom();
   }, [messages, submitting]);
+
+  const switchThread = async (targetThreadId) => {
+    setConversationId(targetThreadId);
+    setSearchParams({ thread: targetThreadId });
+    await loadThreadMessages(targetThreadId);
+    setActiveSideTab('citations');
+  };
+
+  const handleNewThread = () => {
+    setConversationId(null);
+    setMessages([]);
+    setActiveCitations([]);
+    setSelectedCitation(null);
+    setSearchParams({});
+    setActiveSideTab('citations');
+  };
+
+  const handleDeleteThread = async (e, threadIdToDelete) => {
+    e.stopPropagation();
+    try {
+      await api.chat.delete(threadIdToDelete);
+      const updated = await fetchPaperThreads();
+      if (conversationId === threadIdToDelete) {
+        if (updated.length > 0) {
+          await switchThread(updated[0].id);
+        } else {
+          handleNewThread();
+        }
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to delete thread.');
+    }
+  };
 
   const executeQuestion = async (qText) => {
     if (!qText || !qText.trim() || submitting) return;
@@ -102,6 +164,7 @@ export function ResearchWorkspace() {
 
       if (!conversationId && res.conversationId) {
         setConversationId(res.conversationId);
+        setSearchParams({ thread: res.conversationId });
       }
 
       setMessages((prev) => [...prev, res.message]);
@@ -110,6 +173,9 @@ export function ResearchWorkspace() {
         setSelectedCitation(res.citations[0]);
         setActiveSideTab('citations');
       }
+
+      // Refresh threads list
+      fetchPaperThreads();
     } catch (err) {
       setError(err.message || 'Failed to get answer. Please try again.');
     } finally {
@@ -124,14 +190,6 @@ export function ResearchWorkspace() {
 
   const handleQuickAsk = (promptText) => {
     executeQuestion(promptText);
-  };
-
-  const handleNewThread = () => {
-    setConversationId(null);
-    setMessages([]);
-    setActiveCitations([]);
-    setSelectedCitation(null);
-    setError('');
   };
 
   const handleKeyDown = (e) => {
@@ -169,7 +227,7 @@ export function ResearchWorkspace() {
     <div className="h-[calc(100vh-4rem)] flex flex-col bg-background overflow-hidden">
       {/* Top Workspace Header */}
       <div className="h-16 border-b border-borderColor bg-surface px-4 sm:px-8 lg:px-10 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3.5 min-w-0">
           <Link
             to="/library"
             className="p-1 rounded-sm text-mutedText hover:text-textColor hover:bg-black/5"
@@ -185,25 +243,29 @@ export function ResearchWorkspace() {
               <span>{document?.pageCount ? `${document.pageCount} pages` : 'Analyzing'}</span>
               <span>•</span>
               <Badge status={document?.status} />
+              {threads.length > 0 && (
+                <>
+                  <span>•</span>
+                  <span className="text-brand-700 font-semibold">{threads.length} threads</span>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Side Panel Toggle & Chat Controls */}
+        {/* Side Panel Tabs & New Thread Action */}
         <div className="flex items-center gap-2">
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={handleNewThread}
-              className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-mutedText hover:text-textColor hover:bg-black/5 rounded-xs transition-colors"
-              title="Start a fresh question thread on this paper"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>New Chat</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleNewThread}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 rounded-sm border border-brand-200 transition-colors"
+            title="Start a fresh question thread for this paper"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">New Thread</span>
+          </button>
 
-          <div className="flex items-center gap-1.5 bg-brand-50/80 p-1 rounded-sm border border-borderColor/60">
+          <div className="flex items-center gap-1 bg-brand-50/80 p-1 rounded-sm border border-borderColor/60">
             <button
               type="button"
               onClick={() => setActiveSideTab('citations')}
@@ -221,6 +283,7 @@ export function ResearchWorkspace() {
                 </span>
               )}
             </button>
+
             <button
               type="button"
               onClick={() => setActiveSideTab('summary')}
@@ -233,13 +296,31 @@ export function ResearchWorkspace() {
               <Sparkles className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Summary</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSideTab('threads')}
+              className={`px-3 py-1 rounded-xs text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                activeSideTab === 'threads'
+                  ? 'bg-surface text-brand-700 shadow-xs'
+                  : 'text-mutedText hover:text-textColor'
+              }`}
+            >
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Threads</span>
+              {threads.length > 0 && (
+                <span className="h-4 px-1 rounded-full bg-brand-100 text-brand-800 text-[10px]">
+                  {threads.length}
+                </span>
+              )}
+            </button>
           </div>
         </div>
       </div>
 
       {/* Main Split Layout */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left: Chat Stream and Input */}
+        {/* Left: Chat Stream and Composer */}
         <div className="flex-1 flex flex-col bg-background overflow-hidden">
           {/* Message Stream */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
@@ -250,7 +331,7 @@ export function ResearchWorkspace() {
                 </div>
                 <h3 className="text-base font-bold text-textColor">Ask about this paper</h3>
                 <p className="text-xs text-mutedText mt-1.5 leading-relaxed">
-                  Questions are answered using retrieved excerpts from the text. Every factual point will link to verifiable page citations.
+                  Questions are answered using retrieved excerpts from this document. Each inquiry thread is preserved in your paper history.
                 </p>
                 <div className="mt-6 flex flex-col gap-2 w-full text-left">
                   <p className="text-[11px] font-semibold text-mutedText uppercase tracking-wider mb-1">
@@ -334,9 +415,9 @@ export function ResearchWorkspace() {
           </div>
         </div>
 
-        {/* Right Side Panel: Citations or Summary */}
+        {/* Right Side Panel: Citations, Summary, or Paper Threads */}
         <aside className="w-80 lg:w-96 border-l border-borderColor bg-surface overflow-y-auto p-4 hidden md:block shrink-0">
-          {activeSideTab === 'citations' ? (
+          {activeSideTab === 'citations' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-borderColor">
                 <div className="flex items-center gap-2">
@@ -366,8 +447,70 @@ export function ResearchWorkspace() {
                 </div>
               )}
             </div>
-          ) : (
-            <SummaryView documentId={documentId} />
+          )}
+
+          {activeSideTab === 'summary' && <SummaryView documentId={documentId} />}
+
+          {activeSideTab === 'threads' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-borderColor">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-brand-700" />
+                  <h3 className="text-sm font-bold text-textColor">Paper Threads</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleNewThread}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-500"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>New Thread</span>
+                </button>
+              </div>
+
+              {threads.length === 0 ? (
+                <div className="p-8 text-center text-xs text-mutedText">
+                  <Info className="h-8 w-8 mx-auto mb-2 opacity-40 text-brand-700" />
+                  No threads yet. Ask your first question to create a thread for this paper.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {threads.map((t) => {
+                    const isActive = conversationId === t.id;
+                    return (
+                      <div
+                        key={t.id}
+                        onClick={() => switchThread(t.id)}
+                        className={`p-3 rounded-sm border cursor-pointer transition-all flex items-start justify-between gap-2 group ${
+                          isActive
+                            ? 'bg-brand-50/70 border-brand-700 ring-1 ring-brand-700'
+                            : 'bg-surface border-borderColor hover:border-brand-500 hover:bg-black/[0.01]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-semibold text-textColor truncate">
+                            {t.title}
+                          </p>
+                          <p className="text-[11px] text-mutedText mt-1 flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {new Date(t.lastMessageAt).toLocaleDateString()}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteThread(e, t.id)}
+                          className="p-1 text-mutedText hover:text-statusDanger opacity-0 group-hover:opacity-100 transition-opacity"
+                          title="Delete thread"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
         </aside>
       </div>
