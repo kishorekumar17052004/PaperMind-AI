@@ -1,6 +1,6 @@
 import React from 'react';
 import { User, Sparkles, BookOpen, AlertTriangle } from 'lucide-react';
-import { Card } from '../../components/common/Card.jsx';
+import { ProfessionalContent } from './ProfessionalContent.jsx';
 
 export function ChatMessage({ message, onSelectCitation }) {
   const isUser = message.role === 'user';
@@ -30,7 +30,11 @@ export function ChatMessage({ message, onSelectCitation }) {
             </div>
           )}
 
-          <div className="whitespace-pre-wrap">{message.content}</div>
+          {isUser ? (
+            <div className="whitespace-pre-wrap">{message.content}</div>
+          ) : (
+            <ProfessionalContent content={message.content} />
+          )}
         </div>
 
         {/* Verifiable Citation tags */}
