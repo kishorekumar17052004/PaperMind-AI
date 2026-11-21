@@ -168,7 +168,7 @@ export function ResearchWorkspace() {
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col bg-background overflow-hidden">
       {/* Top Workspace Header */}
-      <div className="h-14 border-b border-borderColor bg-surface px-4 sm:px-6 flex items-center justify-between shrink-0">
+      <div className="h-16 border-b border-borderColor bg-surface px-4 sm:px-8 lg:px-10 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to="/library"
