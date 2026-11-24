@@ -1,4 +1,14 @@
-const BASE_URL = import.meta.env.VITE_API_URL || '/api';
+function getBaseUrl() {
+  let url = (import.meta.env.VITE_API_URL || '/api').trim();
+  url = url.replace(/\/+$/, '');
+  // If the user configured the base domain without /api, ensure /api is appended
+  if (url.startsWith('http') && !url.endsWith('/api')) {
+    url = `${url}/api`;
+  }
+  return url;
+}
+
+const BASE_URL = getBaseUrl();
 
 function getToken() {
   return localStorage.getItem('papermind_token');
@@ -29,10 +39,18 @@ async function request(endpoint, options = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+    });
+  } catch (netErr) {
+    console.error(`[API Network Error] Could not reach ${url}:`, netErr);
+    throw new Error(
+      `Unable to reach backend server. If you are on Render's free tier, the server may be waking up (takes ~30-50s) — please try again in a few moments.`
+    );
+  }
 
   const data = await response.json().catch(() => null);
 

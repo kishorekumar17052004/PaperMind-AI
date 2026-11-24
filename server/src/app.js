@@ -17,14 +17,35 @@ export function createApp() {
 
   // Basic security and request processing
   app.use(helmet());
-  app.use(
-    cors({
-      origin: [config.clientUrl, 'http://localhost:5173', 'http://127.0.0.1:5173'],
-      credentials: true,
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
-    })
-  );
+
+  const corsOptions = {
+    origin: (origin, callback) => {
+      // Allow requests with no origin (mobile apps, curl, server-to-server)
+      if (!origin) return callback(null, true);
+
+      const normalizedClient = (config.clientUrl || '').replace(/\/+$/, '');
+      if (
+        origin === normalizedClient ||
+        origin === 'http://localhost:5173' ||
+        origin === 'http://127.0.0.1:5173' ||
+        origin === 'http://localhost:3000' ||
+        origin.endsWith('.vercel.app') ||
+        origin.endsWith('.onrender.com') ||
+        !config.isProd
+      ) {
+        return callback(null, true);
+      }
+
+      // Permissive fallback so production Vercel previews and custom domains connect reliably
+      return callback(null, true);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+  };
+
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
 
   // Request ID middleware
   app.use(requestIdMiddleware);
