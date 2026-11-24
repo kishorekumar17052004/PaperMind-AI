@@ -48,7 +48,7 @@ async function request(endpoint, options = {}) {
   } catch (netErr) {
     console.error(`[API Network Error] Could not reach ${url}:`, netErr);
     throw new Error(
-      `Unable to reach backend server. If you are on Render's free tier, the server may be waking up (takes ~30-50s) — please try again in a few moments.`
+      `Unable to reach backend at "${url}". Check that Render is live and VITE_API_URL is set in Vercel.`
     );
   }
 
