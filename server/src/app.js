@@ -71,6 +71,16 @@ export function createApp() {
   });
   app.use('/api/', globalLimiter);
 
+  // Root index and health endpoints
+  app.get(['/', '/api'], (req, res) => {
+    return successResponse(res, {
+      name: 'PaperMind AI API',
+      status: 'operational',
+      health: '/api/health',
+      version: '1.0.0',
+    });
+  });
+
   // Health check endpoint
   app.get('/api/health', (req, res) => {
     return successResponse(res, {
